@@ -41,6 +41,19 @@ ENV_TABLE = """\
 | `NOSTRADAMUS_READ_KEY` | Read key (query data and statistics) |
 | `NOSTRADAMUS_BASE_URL` | Optional API base URL override |"""
 
+INSTALL = """\
+from pathlib import Path
+
+# Local checkout: editable install from the SDK root (found from the notebook file,
+# not the kernel's working directory). Remote kernel such as Colab: install from GitHub.
+_start = Path(globals().get("__vsc_ipynb_file__", Path.cwd())).resolve()
+SDK_ROOT = next((p for p in [_start, *_start.parents] if (p / "pyproject.toml").is_file()), None)
+print(f"SDK_ROOT={SDK_ROOT}")
+if SDK_ROOT:
+    %pip install -q -e "{SDK_ROOT}" python-dotenv
+else:
+    %pip install -q "git+https://github.com/robotics-4-all/nostradamus-ioto-sdk.git" python-dotenv"""
+
 
 def _source(text: str) -> list[str]:
     block = textwrap.dedent(text).strip("\n")
@@ -188,6 +201,7 @@ def _config(spec: dict[str, Any]) -> str:
         extra for extra in spec.get("extra_imports", []) if extra.startswith("import ")
     ]
     imports = sorted(straight_imports)
+    imports.insert(imports.index("import os") + 1, "from getpass import getpass")
     imports += [
         "from collections import Counter",
         "from datetime import datetime, timedelta, timezone",
@@ -202,20 +216,19 @@ def _config(spec: dict[str, Any]) -> str:
         for name in (
             "PROJECT_ID",
             "MASTER_KEY",
-            "WRITE_KEY",
-            "READ_KEY",
         )
     )
     return f"""\
 {chr(10).join(imports)}
 
-load_dotenv()
+load_dotenv(next((d / ".env" for d in [_start, *_start.parents] if (d / ".env").is_file()), None))
 
 BASE_URL = os.getenv("NOSTRADAMUS_BASE_URL", "https://nostradamus-ioto.issel.ee.auth.gr")
-PROJECT_ID = os.getenv("NOSTRADAMUS_PROJECT_ID", "")
-MASTER_KEY = os.getenv("NOSTRADAMUS_MASTER_KEY", "")
-WRITE_KEY = os.getenv("NOSTRADAMUS_WRITE_KEY", "")
-READ_KEY = os.getenv("NOSTRADAMUS_READ_KEY", "")
+# Prompt for credentials when no .env reached the kernel (e.g. remote Colab runtime)
+PROJECT_ID = os.getenv("NOSTRADAMUS_PROJECT_ID") or getpass("NOSTRADAMUS_PROJECT_ID: ").strip()
+MASTER_KEY = os.getenv("NOSTRADAMUS_MASTER_KEY") or getpass("NOSTRADAMUS_MASTER_KEY: ").strip()
+WRITE_KEY = os.getenv("NOSTRADAMUS_WRITE_KEY") or MASTER_KEY
+READ_KEY = os.getenv("NOSTRADAMUS_READ_KEY") or MASTER_KEY
 
 _missing = [
     name
@@ -361,10 +374,18 @@ with NostradamusClient(api_key=READ_KEY, base_url=BASE_URL) as read_client:
         result = read_client.data.statistics(
             project_id=PROJECT_ID,
             collection_id=collection_id,
-            stat=stat,
+            stat=stat.value,
             attribute=attribute,
+            interval="every_1_days" if stat != StatOperation.DISTINCT else None,
         )
-        print(f"📈 {{label}}: {{result.get('value', result)}}")"""
+        if isinstance(result, list):
+            print(f"📈 {{label}}:")
+            for bucket in result:
+                print("   ", bucket)
+        else:
+            print(f"📈 {{label}}: {{result['total_keys']}} distinct key(s)")
+            for key_stats in result["key_statistics"]:
+                print("   ", key_stats)"""
 
 
 def _delete(spec: dict[str, Any]) -> str:
@@ -443,8 +464,9 @@ mirror the alert conditions from the script:
     step4 = """\
 ## Step 4: Statistics
 
-`data.statistics()` takes `stat`, `attribute` and optional `group_by` /
-`interval` / `limit`. Use the `StatOperation` enum instead of raw strings."""
+`data.statistics()` takes `stat`, `attribute` and optional `group_by`, `interval` and
+`limit`. Numeric stats use daily interval buckets here; `DISTINCT` returns a summary
+object with `key_statistics`. Use the `StatOperation` enum instead of raw strings."""
 
     step5 = f"""\
 ## Step 5: Delete a 12-hour window for one {spec["entity"]}
@@ -461,7 +483,7 @@ Remove the demo collection so the notebook can be re-run from scratch."""
     return _notebook(
         [
             _md(_header(spec)),
-            _code("%pip install -q -e ../.. python-dotenv"),
+            _code(INSTALL),
             _md("""\
 ## Configuration
 

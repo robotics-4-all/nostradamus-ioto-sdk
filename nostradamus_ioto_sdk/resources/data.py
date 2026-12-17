@@ -84,8 +84,8 @@ class DataResource(BaseResource):
             params["order_by"] = order_by
         if limit:
             params["limit"] = limit
-        if nested:
-            params["nested"] = nested
+        # Always sent: the API defaults to nested=true
+        params["nested"] = nested
 
         response = self.client.request(
             "GET",
@@ -122,8 +122,8 @@ class DataResource(BaseResource):
             params["order_by"] = order_by
         if limit:
             params["limit"] = limit
-        if nested:
-            params["nested"] = nested
+        # Always sent: the API defaults to nested=true
+        params["nested"] = nested
 
         response = await self.client.request(
             "GET",
@@ -149,7 +149,7 @@ class DataResource(BaseResource):
         collection_id_str = self.validate_uuid(collection_id)
 
         params: dict[str, Any] = {
-            "stat": stat if isinstance(stat, str) else stat.value,
+            "stat": stat.value if isinstance(stat, StatOperation) else stat,
             "attribute": attribute,
         }
         if group_by:
@@ -187,7 +187,7 @@ class DataResource(BaseResource):
         collection_id_str = self.validate_uuid(collection_id)
 
         params: dict[str, Any] = {
-            "stat": stat if isinstance(stat, str) else stat.value,
+            "stat": stat.value if isinstance(stat, StatOperation) else stat,
             "attribute": attribute,
         }
         if group_by:

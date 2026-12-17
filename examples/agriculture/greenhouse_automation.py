@@ -205,7 +205,7 @@ def main():
             all_data = read_client.data.get(
                 project_id=project_id,
                 collection_id=collection_id,
-            )
+            ).data
             print(f"   ✅ Retrieved {len(all_data)} records")
         except APIError as e:
             print(f"   ❌ {e}")
@@ -228,7 +228,7 @@ def main():
                 project_id=project_id,
                 collection_id=collection_id,
                 filters=heat_filter,
-            )
+            ).data
             print(f"   ✅ Found {len(heat_data)} heat stress events")
         except APIError as e:
             print(f"   ❌ {e}")
@@ -246,7 +246,7 @@ def main():
                 project_id=project_id,
                 collection_id=collection_id,
                 filters=co2_filter,
-            )
+            ).data
             print(f"   ✅ Found {len(co2_data)} low CO2 readings")
         except APIError as e:
             print(f"   ❌ {e}")
@@ -264,7 +264,7 @@ def main():
                 project_id=project_id,
                 collection_id=collection_id,
                 filters=irrig_filter,
-            )
+            ).data
             print(f"   ✅ Found {len(irrig_data)} irrigation events")
         except APIError as e:
             print(f"   ❌ {e}")
@@ -277,7 +277,7 @@ def main():
                 attributes=["key", "vpd_kpa", "air_temperature_c"],
                 order_by='{"field": "vpd_kpa", "order": "desc"}',
                 limit=5,
-            )
+            ).data
             if isinstance(vpd_data, list) and vpd_data:
                 print(f"   ✅ Highest VPD: {vpd_data[0].get('vpd_kpa')}")
         except APIError as e:
@@ -298,7 +298,7 @@ def main():
                     project_id=project_id,
                     collection_id=collection_id,
                     attribute=attr,
-                    operation=op,
+                    stat=op,
                 )
                 print(f"   ✅ {label}: {result}")
             except APIError as e:
@@ -319,7 +319,7 @@ def main():
                 timestamp_from=from_time,
                 timestamp_to=to_time,
             )
-            print(f"✅ Deleted: {result.get('message', 'Success')}")
+            print(f"✅ Deleted: {result.message}")
         except APIError as e:
             print(f"❌ Failed: {e}")
 

@@ -143,7 +143,7 @@ def main():
             stats = client.data.statistics(
                 project.project_id,
                 collection.collection_id,
-                operation="avg",
+                stat="avg",
                 attribute="temperature",
             )
             print(f"  Average temperature: {stats}")

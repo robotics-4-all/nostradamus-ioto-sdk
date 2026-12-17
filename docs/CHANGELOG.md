@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `DailyBreakdownItem` model for collection-key statistics daily buckets
 
+### Changed
+- `data.get()`/`aget()` and the CLI now return flat records unless
+  `nested=True` (`--nested`) is set. `nested=False` was never sent, so the
+  API applied its own default of `true`
+
 ### Fixed (verified live against Cenotoo API)
 - Organization routes no longer append a hardcoded org name: the API exposes
   only `/organization` scoped to the caller's JWT; `update()` now refetches

@@ -233,41 +233,30 @@ def main():
     print("\n📈 Step 4: Calculating key statistics...")
     try:
         with NostradamusClient(api_key=read_key) as read_client:
-            # Avg Soil Moisture
-            avg_moisture = read_client.data.statistics(
-                project_id=project_id,
-                collection_id=collection_id,
-                attribute="soil_moisture_pct",
-                stat=StatOperation.AVG,
-            )
-            print(f"  - Average Soil Moisture: {avg_moisture['value']:.2f}%")
-
-            # Max Ambient Temperature
-            max_temp = read_client.data.statistics(
-                project_id=project_id,
-                collection_id=collection_id,
-                attribute="ambient_temperature_c",
-                stat=StatOperation.MAX,
-            )
-            print(f"  - Maximum Ambient Temp: {max_temp['value']:.1f}°C")
-
-            # Min Battery Percentage
-            min_battery = read_client.data.statistics(
-                project_id=project_id,
-                collection_id=collection_id,
-                attribute="battery_pct",
-                stat=StatOperation.MIN,
-            )
-            print(f"  - Minimum Battery Level: {min_battery['value']:.1f}%")
-
-            # Distinct Zones
-            distinct_zones = read_client.data.statistics(
-                project_id=project_id,
-                collection_id=collection_id,
-                attribute="key",
-                stat=StatOperation.DISTINCT,
-            )
-            print(f"  - Distinct Zones Monitored: {distinct_zones['value']}")
+            for label, attribute, stat in [
+                ("Average Soil Moisture (%)", "soil_moisture_pct", StatOperation.AVG),
+                (
+                    "Maximum Ambient Temp (°C)",
+                    "ambient_temperature_c",
+                    StatOperation.MAX,
+                ),
+                ("Minimum Battery Level (%)", "battery_pct", StatOperation.MIN),
+                ("Distinct Zones Monitored", "key", StatOperation.DISTINCT),
+            ]:
+                result = read_client.data.statistics(
+                    project_id=project_id,
+                    collection_id=collection_id,
+                    attribute=attribute,
+                    stat=stat,
+                    interval="every_1_days",
+                )
+                # DISTINCT returns a summary dict, other stats one bucket per zone and day
+                if stat == StatOperation.DISTINCT:
+                    print(f"  - {label}: {result['total_keys']}")
+                else:
+                    print(f"  - {label}:")
+                    for bucket in result:
+                        print(f"      {bucket}")
 
     except APIError as e:
         print(f"❌ Error calculating statistics: {e}")

@@ -238,7 +238,7 @@ def main():
             all_data = read_client.data.get(
                 project_id=project_id,
                 collection_id=collection_id,
-            )
+            ).data
             print(f"   ✅ Retrieved {len(all_data)} records")
         except APIError as e:
             print(f"   ❌ {e}")
@@ -256,7 +256,7 @@ def main():
                 project_id=project_id,
                 collection_id=collection_id,
                 filters=solar_filter,
-            )
+            ).data
             print(f"   ✅ {len(solar_data)} solar array readings")
         except APIError as e:
             print(f"   ❌ {e}")
@@ -274,7 +274,7 @@ def main():
                 project_id=project_id,
                 collection_id=collection_id,
                 filters=batt_filter,
-            )
+            ).data
             print(f"   ✅ Found {len(low_batt)} low SOC readings")
         except APIError as e:
             print(f"   ❌ {e}")
@@ -292,7 +292,7 @@ def main():
                 project_id=project_id,
                 collection_id=collection_id,
                 filters=fault_filter,
-            )
+            ).data
             print(f"   ✅ Found {len(faults)} fault events")
         except APIError as e:
             print(f"   ❌ {e}")
@@ -315,7 +315,7 @@ def main():
                 project_id=project_id,
                 collection_id=collection_id,
                 filters=peak_filter,
-            )
+            ).data
             print(f"   ✅ Found {len(peak)} peak production events")
         except APIError as e:
             print(f"   ❌ {e}")
@@ -328,7 +328,7 @@ def main():
                 attributes=["key", "power_output_kw"],
                 order_by='{"field": "power_output_kw", "order": "desc"}',
                 limit=5,
-            )
+            ).data
             if isinstance(ranked, list) and ranked:
                 top = ranked[0]
                 print(f"   ✅ Peak: {top.get('power_output_kw')}kW ({top.get('key')})")
@@ -350,7 +350,7 @@ def main():
                     project_id=project_id,
                     collection_id=collection_id,
                     attribute=attr,
-                    operation=op,
+                    stat=op,
                 )
                 print(f"   ✅ {label}: {result}")
             except APIError as e:
@@ -371,7 +371,7 @@ def main():
                 timestamp_from=from_time,
                 timestamp_to=to_time,
             )
-            print(f"✅ Deleted: {result.get('message', 'Success')}")
+            print(f"✅ Deleted: {result.message}")
         except APIError as e:
             print(f"❌ Failed: {e}")
 
