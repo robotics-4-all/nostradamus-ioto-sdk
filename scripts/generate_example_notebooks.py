@@ -52,7 +52,7 @@ print(f"SDK_ROOT={SDK_ROOT}")
 if SDK_ROOT:
     %pip install -q -e "{SDK_ROOT}" python-dotenv
 else:
-    %pip install -q "git+https://github.com/robotics-4-all/nostradamus-ioto-sdk.git" python-dotenv"""
+    %pip install -q "nostradamus-ioto-sdk @ git+https://github.com/robotics-4-all/nostradamus-ioto-sdk.git@4f8e7fc7c28c859eefed9f7382d1b148a5c6eeb8" python-dotenv"""
 
 
 def _source(text: str) -> list[str]:
