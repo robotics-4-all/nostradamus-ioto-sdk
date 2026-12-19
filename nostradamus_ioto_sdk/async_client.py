@@ -6,6 +6,7 @@ from typing import Any
 
 import httpx
 
+from ._base_client import handle_response, plan_retry
 from ._http import RateLimiter
 from ._logging import get_logger
 from .auth import APIKeyHandler, OAuth2Handler
@@ -45,8 +46,6 @@ async def make_async_request_with_retry(
     Raises:
         Various exceptions based on response
     """
-    from ._base_client import handle_response, plan_retry
-
     last_exception: Exception | None = None
 
     for attempt in range(retry_config.max_retries + 1):

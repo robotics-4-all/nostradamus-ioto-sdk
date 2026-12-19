@@ -45,7 +45,8 @@ ENV_TABLE = """\
 
 INSTALL = (
     "%pip install -q "
-    '"nostradamus-ioto-sdk @ git+https://github.com/robotics-4-all/nostradamus-ioto-sdk.git'
+    '"nostradamus-ioto-sdk @ '
+    "git+https://github.com/robotics-4-all/nostradamus-ioto-sdk.git"
     '@4f8e7fc7c28c859eefed9f7382d1b148a5c6eeb8" python-dotenv'
 )
 

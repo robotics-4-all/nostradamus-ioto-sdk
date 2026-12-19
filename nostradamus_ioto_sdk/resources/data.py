@@ -1,5 +1,6 @@
 """Data resource for the Nostradamus IoTO SDK."""
 
+import json
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
@@ -70,8 +71,6 @@ class DataResource(BaseResource):
         nested: bool = False,
     ) -> DataListResponse:
         """Query data from collection."""
-        import json
-
         project_id_str = self.validate_uuid(project_id)
         collection_id_str = self.validate_uuid(collection_id)
 
@@ -109,8 +108,6 @@ class DataResource(BaseResource):
         nested: bool = False,
     ) -> DataListResponse:
         """Query data from collection (async)."""
-        import json
-
         project_id_str = self.validate_uuid(project_id)
         collection_id_str = self.validate_uuid(collection_id)
 

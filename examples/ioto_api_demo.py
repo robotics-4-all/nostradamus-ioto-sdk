@@ -30,6 +30,7 @@ Usage:
 
 import os
 import random
+import sys
 from datetime import datetime, timedelta
 
 from _load_env import load_dotenv
@@ -53,7 +54,7 @@ if not all([PROJECT_ID, MASTER_KEY, WRITE_KEY, READ_KEY]):
     print('  export NOSTRADAMUS_MASTER_KEY="your-master-key"')
     print('  export NOSTRADAMUS_WRITE_KEY="your-write-key"')
     print('  export NOSTRADAMUS_READ_KEY="your-read-key"')
-    exit(1)
+    sys.exit(1)
 
 print("🌱 Nostradamus IoTO SDK - Soil Data Example")
 print("=" * 60)
@@ -102,10 +103,10 @@ with NostradamusClient(api_key=MASTER_KEY) as master_client:
                     break
             if not collection_id:
                 print("❌ Could not find existing 'sensors' collection")
-                exit(1)
+                sys.exit(1)
         else:
             print(f"Failed to create collection: {e}")
-            exit(1)
+            sys.exit(1)
 
 
 # ═════════════════════════════════════════════════════════════

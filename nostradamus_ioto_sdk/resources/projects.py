@@ -1,9 +1,11 @@
 """Projects resource for the Nostradamus IoTO SDK."""
 
 import builtins
+import re
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from ..exceptions import APIError
 from ..models.project import (
     ProjectCreateRequest,
     ProjectResponse,
@@ -153,8 +155,6 @@ class ProjectsResource(BaseResource):
 
         # If no direct ID field, try to extract from message
         if not project_id and "message" in response_data:
-            import re
-
             message = response_data["message"]
             # Match UUID pattern in message: "...with ID <uuid>"
             uuid_pattern = (
@@ -166,8 +166,6 @@ class ProjectsResource(BaseResource):
 
         if not project_id:
             # If still no ID, raise error with response details
-            from ..exceptions import APIError
-
             raise APIError(
                 f"Create response missing project ID. Response: {response_data}"
             )
@@ -225,8 +223,6 @@ class ProjectsResource(BaseResource):
 
         # If no direct ID field, try to extract from message
         if not project_id and "message" in response_data:
-            import re
-
             message = response_data["message"]
             # Match UUID pattern in message: "...with ID <uuid>"
             uuid_pattern = (
@@ -238,8 +234,6 @@ class ProjectsResource(BaseResource):
 
         if not project_id:
             # If still no ID, raise error with response details
-            from ..exceptions import APIError
-
             raise APIError(
                 f"Create response missing project ID. Response: {response_data}"
             )
