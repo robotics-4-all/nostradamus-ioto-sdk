@@ -75,6 +75,55 @@ def handle_response(response: httpx.Response) -> httpx.Response:
     )
 
 
+def plan_retry(
+    err: httpx.RequestError | APIError,
+    attempt: int,
+    retry_config: RetryConfig,
+    logger: Any,
+) -> tuple[Exception, float | None]:
+    """Decide whether a failed request attempt should be retried.
+
+    Shared by the sync and async retry loops. Converts httpx transport errors
+    into SDK exceptions and applies the retry policy.
+
+    Args:
+        err: Exception caught from the request attempt
+        attempt: Current attempt number (0-based)
+        retry_config: Retry configuration
+        logger: Logger instance (receives a debug message when retrying)
+
+    Returns:
+        Tuple of ``(error, delay)``. When ``delay`` is not None the caller should
+        sleep for that many seconds and retry, remembering ``error`` as the last
+        exception. When ``delay`` is None the caller must stop retrying: if
+        ``error`` is ``err`` it should be re-raised as-is, otherwise ``error``
+        should be raised ``from err``.
+    """
+    error: Exception
+    if isinstance(err, httpx.TimeoutException):
+        error = RequestTimeoutError(f"Request timed out: {err}")
+        reason = "Request timed out"
+    elif isinstance(err, httpx.RequestError):
+        error = APIConnectionError(f"Connection error: {err}")
+        reason = "Connection error"
+    elif isinstance(err, (RateLimitError, ValidationError)):
+        # Don't retry these (AuthenticationError is not an APIError, so the
+        # retry loops never catch it and it propagates untouched)
+        return err, None
+    elif err.status_code and should_retry(err.status_code, retry_config):
+        error = err
+        reason = f"Retryable error {err.status_code}"
+    else:
+        return err, None
+
+    if attempt >= retry_config.max_retries:
+        return error, None
+
+    delay = retry_config.get_backoff_delay(attempt)
+    logger.debug(f"{reason}, retrying in {delay}s...")
+    return error, delay
+
+
 def make_request_with_retry(
     client: httpx.Client,
     method: str,
@@ -114,41 +163,13 @@ def make_request_with_retry(
             # Handle response (raises on error)
             return handle_response(response)
 
-        except httpx.TimeoutException as err:
-            last_exception = RequestTimeoutError(f"Request timed out: {err}")
-            if attempt < retry_config.max_retries:
-                delay = retry_config.get_backoff_delay(attempt)
-                logger.debug(f"Request timed out, retrying in {delay}s...")
-                time.sleep(delay)
-            else:
-                raise last_exception from err
-
-        except httpx.RequestError as err:
-            last_exception = APIConnectionError(f"Connection error: {err}")
-            if attempt < retry_config.max_retries:
-                delay = retry_config.get_backoff_delay(attempt)
-                logger.debug(f"Connection error, retrying in {delay}s...")
-                time.sleep(delay)
-            else:
-                raise last_exception from err
-
-        except (RateLimitError, AuthenticationError, ValidationError):
-            # Don't retry these
-            raise
-
-        except APIError as err:
-            if err.status_code and should_retry(err.status_code, retry_config):
-                if attempt < retry_config.max_retries:
-                    delay = retry_config.get_backoff_delay(attempt)
-                    logger.debug(
-                        f"Retryable error {err.status_code}, retrying in {delay}s..."
-                    )
-                    time.sleep(delay)
-                    last_exception = err
-                else:
+        except (httpx.RequestError, APIError) as err:
+            last_exception, delay = plan_retry(err, attempt, retry_config, logger)
+            if delay is None:
+                if last_exception is err:
                     raise
-            else:
-                raise
+                raise last_exception from err
+            time.sleep(delay)
 
     # Should not reach here, but just in case
     if last_exception:

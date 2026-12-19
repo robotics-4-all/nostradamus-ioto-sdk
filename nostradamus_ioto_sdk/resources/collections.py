@@ -1,9 +1,11 @@
 """Collections resource for the Nostradamus IoTO SDK."""
 
 import builtins
+import re
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
+from ..exceptions import APIError
 from ..models.collection import (
     CollectionCreateRequest,
     CollectionResponse,
@@ -13,6 +15,36 @@ from ._base import BaseResource
 
 if TYPE_CHECKING:
     pass
+
+
+_UUID_RE = re.compile(
+    r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE
+)
+
+
+def _extract_collection_id(response_data: dict[str, Any]) -> str:
+    """Extract the new collection ID from a create-collection response.
+
+    Raises:
+        APIError: If no collection ID can be found in the response.
+    """
+    collection_id = (
+        response_data.get("collection_id")
+        or response_data.get("id")
+        or response_data.get("collectionId")
+    )
+
+    # If no direct ID field, try to extract from message: "...with ID <uuid>"
+    if not collection_id and "message" in response_data:
+        match = _UUID_RE.search(response_data["message"])
+        if match:
+            collection_id = match.group(0)
+
+    if not collection_id:
+        raise APIError(
+            f"Create response missing collection ID. Response: {response_data}"
+        )
+    return collection_id
 
 
 class CollectionsResource(BaseResource):
@@ -96,34 +128,7 @@ class CollectionsResource(BaseResource):
             # API returned full object
             return self.parse_response(response_data, CollectionResponse)
 
-        # Otherwise, extract the ID and fetch full details
-        # Try different possible field names
-        collection_id = (
-            response_data.get("collection_id")
-            or response_data.get("id")
-            or response_data.get("collectionId")
-        )
-
-        # If no direct ID field, try to extract from message
-        if not collection_id and "message" in response_data:
-            import re
-
-            message = response_data["message"]
-            # Match UUID pattern in message: "...with ID <uuid>"
-            uuid_pattern = (
-                r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-            )
-            match = re.search(uuid_pattern, message, re.IGNORECASE)
-            if match:
-                collection_id = match.group(0)
-
-        if not collection_id:
-            # If still no ID, raise error with response details
-            from ..exceptions import APIError
-
-            raise APIError(
-                f"Create response missing collection ID. Response: {response_data}"
-            )
+        collection_id = _extract_collection_id(response_data)
 
         # Fetch full collection details
         return self.get(project_id, collection_id)
@@ -158,34 +163,7 @@ class CollectionsResource(BaseResource):
             # API returned full object
             return self.parse_response(response_data, CollectionResponse)
 
-        # Otherwise, extract the ID and fetch full details
-        # Try different possible field names
-        collection_id = (
-            response_data.get("collection_id")
-            or response_data.get("id")
-            or response_data.get("collectionId")
-        )
-
-        # If no direct ID field, try to extract from message
-        if not collection_id and "message" in response_data:
-            import re
-
-            message = response_data["message"]
-            # Match UUID pattern in message: "...with ID <uuid>"
-            uuid_pattern = (
-                r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-            )
-            match = re.search(uuid_pattern, message, re.IGNORECASE)
-            if match:
-                collection_id = match.group(0)
-
-        if not collection_id:
-            # If still no ID, raise error with response details
-            from ..exceptions import APIError
-
-            raise APIError(
-                f"Create response missing collection ID. Response: {response_data}"
-            )
+        collection_id = _extract_collection_id(response_data)
 
         # Fetch full collection details
         return await self.aget(project_id, collection_id)

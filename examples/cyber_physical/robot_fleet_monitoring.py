@@ -13,18 +13,16 @@ Demonstrates warehouse robot fleet monitoring with sensor fusion:
 
 import os
 import random
-import sys
+import runpy
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from _load_env import load_dotenv
-
 from nostradamus_ioto_sdk import NostradamusClient
 from nostradamus_ioto_sdk.exceptions import APIError
 
-load_dotenv()
+_load_env = Path(__file__).resolve().parent.parent / "_load_env.py"
+runpy.run_path(str(_load_env))["load_dotenv"]()
 
 ROBOT_PROFILES = {
     "AGV_001": {"type": "agv", "max_vel": 3.0, "max_payload": 500},
@@ -41,6 +39,7 @@ TASK_PREFIXES = {
 }
 
 
+# pylint: disable-next=too-many-locals
 def generate_robot_data(num_readings=24):
     """Generate warehouse robot fleet telemetry data.
 
@@ -130,6 +129,7 @@ def generate_robot_data(num_readings=24):
     return data
 
 
+# pylint: disable-next=too-many-branches,too-many-locals,too-many-statements
 def main():
     """Run the robot fleet monitoring example."""
     total_start = time.time()

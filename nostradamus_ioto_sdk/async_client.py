@@ -1,6 +1,7 @@
 """Asynchronous client for Nostradamus IoTO SDK."""
 
 import asyncio
+import time
 from typing import Any
 
 import httpx
@@ -44,23 +45,13 @@ async def make_async_request_with_retry(
     Raises:
         Various exceptions based on response
     """
-    from ._base_client import handle_response
-    from ._http import should_retry
-    from .exceptions import (
-        APIConnectionError,
-        AuthenticationError,
-        RateLimitError,
-        RequestTimeoutError,
-        ValidationError,
-    )
+    from ._base_client import handle_response, plan_retry
 
     last_exception: Exception | None = None
 
     for attempt in range(retry_config.max_retries + 1):
         try:
             logger.log_request(method, url, kwargs.get("headers"), kwargs.get("json"))
-            import time
-
             start_time = time.time()
 
             response = await client.request(method, url, **kwargs)
@@ -71,41 +62,13 @@ async def make_async_request_with_retry(
             # Handle response (raises on error)
             return handle_response(response)
 
-        except httpx.TimeoutException as err:
-            last_exception = RequestTimeoutError(f"Request timed out: {err}")
-            if attempt < retry_config.max_retries:
-                delay = retry_config.get_backoff_delay(attempt)
-                logger.debug(f"Request timed out, retrying in {delay}s...")
-                await asyncio.sleep(delay)
-            else:
-                raise last_exception from err
-
-        except httpx.RequestError as err:
-            last_exception = APIConnectionError(f"Connection error: {err}")
-            if attempt < retry_config.max_retries:
-                delay = retry_config.get_backoff_delay(attempt)
-                logger.debug(f"Connection error, retrying in {delay}s...")
-                await asyncio.sleep(delay)
-            else:
-                raise last_exception from err
-
-        except (RateLimitError, AuthenticationError, ValidationError):
-            # Don't retry these
-            raise
-
-        except APIError as err:
-            if err.status_code and should_retry(err.status_code, retry_config):
-                if attempt < retry_config.max_retries:
-                    delay = retry_config.get_backoff_delay(attempt)
-                    logger.debug(
-                        f"Retryable error {err.status_code}, retrying in {delay}s..."
-                    )
-                    await asyncio.sleep(delay)
-                    last_exception = err
-                else:
+        except (httpx.RequestError, APIError) as err:
+            last_exception, delay = plan_retry(err, attempt, retry_config, logger)
+            if delay is None:
+                if last_exception is err:
                     raise
-            else:
-                raise
+                raise last_exception from err
+            await asyncio.sleep(delay)
 
     # Should not reach here, but just in case
     if last_exception:
@@ -113,6 +76,7 @@ async def make_async_request_with_retry(
     raise APIError("Max retries exceeded")
 
 
+# pylint: disable-next=too-many-instance-attributes
 class AsyncNostradamusClient:
     """Asynchronous client for Nostradamus IoTO API.
 
@@ -144,6 +108,7 @@ class AsyncNostradamusClient:
         ...     await client.close()
     """
 
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def __init__(
         self,
         api_key: str | None = None,

@@ -130,6 +130,7 @@ def collections_get(
 @click.option("--description", "-d", required=True, help="Description")
 @click.option("--schema", "-s", required=True, help="Schema (JSON)")
 @click.option("--tags", "-t", help="Tags")
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def collections_create(
     api_key: str | None,
     base_url: str | None,
@@ -182,6 +183,7 @@ def collections_create(
 @click.argument("collection_id")
 @click.option("--description", "-d", help="Description")
 @click.option("--tags", "-t", help="Comma-separated tags")
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def collections_update(
     api_key: str | None,
     base_url: str | None,

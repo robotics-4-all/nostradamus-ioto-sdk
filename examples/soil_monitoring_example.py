@@ -61,6 +61,7 @@ def generate_soil_data(num_sensors=3, num_readings=24):
     return data
 
 
+# pylint: disable-next=too-many-branches,too-many-locals,too-many-statements
 def main():
     """Run the soil monitoring example."""
 

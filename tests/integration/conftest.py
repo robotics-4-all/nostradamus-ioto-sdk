@@ -36,14 +36,14 @@ def _credentials() -> dict[str, str]:
     return {}
 
 
-@pytest.fixture(scope="session")
-def live_base_url() -> str:
+@pytest.fixture(scope="session", name="live_base_url")
+def fixture_live_base_url() -> str:
     """API base URL for live tests."""
     return os.getenv("NOSTRADAMUS_BASE_URL", DEFAULT_BASE_URL)
 
 
-@pytest.fixture(scope="session")
-def live_credentials() -> dict[str, str]:
+@pytest.fixture(scope="session", name="live_credentials")
+def fixture_live_credentials() -> dict[str, str]:
     """Credentials for live tests, skipping when none are configured."""
     credentials = _credentials()
     if not credentials:
@@ -54,8 +54,8 @@ def live_credentials() -> dict[str, str]:
     return credentials
 
 
-@pytest.fixture(scope="session")
-def live_client(
+@pytest.fixture(scope="session", name="live_client")
+def fixture_live_client(
     live_credentials: dict[str, str], live_base_url: str
 ) -> Iterator[NostradamusClient]:
     """Authenticated synchronous client for live tests."""
@@ -65,8 +65,8 @@ def live_client(
         yield client
 
 
-@pytest.fixture
-async def live_async_client(
+@pytest.fixture(name="live_async_client")
+async def fixture_live_async_client(
     live_credentials: dict[str, str], live_base_url: str
 ) -> AsyncIterator[AsyncNostradamusClient]:
     """Authenticated asynchronous client for live tests."""

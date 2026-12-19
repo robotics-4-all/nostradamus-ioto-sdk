@@ -9,6 +9,7 @@ import os
 from nostradamus_ioto_sdk import NostradamusClient
 
 
+# pylint: disable-next=too-many-branches,too-many-statements
 def main():
     """Test the SDK with the IoTO API."""
 

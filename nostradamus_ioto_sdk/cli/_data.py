@@ -13,6 +13,7 @@ from nostradamus_ioto_sdk.cli._shared import (
     get_client,
     handle_error,
 )
+from nostradamus_ioto_sdk.models.common import DataListResponse
 from nostradamus_ioto_sdk.models.enums import StatOperation
 
 
@@ -71,10 +72,14 @@ def data_send(
 )
 @click.option(
     "--filters",
-    help='Filters as JSON array (e.g. \'[{"attribute":"temp","operator":"gt","value":20}]\')',
+    help=(
+        "Filters as JSON array "
+        '(e.g. \'[{"attribute":"temp","operator":"gt","value":20}]\')'
+    ),
 )
 @click.option("--order-by", "-o", help="Attribute to order by")
 @click.option("--nested", is_flag=True, default=False, help="Include nested data")
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def data_get(
     api_key: str | None,
     base_url: str | None,
@@ -93,7 +98,8 @@ def data_get(
     Examples:
       nioto data get -p PROJECT -c COLLECTION -n 10
       nioto data get -p PROJECT -c COLLECTION -a "temp,humidity"
-      nioto data get -p PROJECT -c COLLECTION --filters '[{"attribute":"temp","operator":"gt","value":20}]'
+      nioto data get -p PROJECT -c COLLECTION \\
+        --filters '[{"attribute":"temp","operator":"gt","value":20}]'
     """
     try:
         client = get_client(api_key, base_url)
@@ -120,20 +126,25 @@ def data_get(
         if output_format == "json":
             console.print_json(json.dumps(result.model_dump(), default=str))
         else:
-            console.print(f"[cyan]Collection:[/cyan] {collection}")
-            console.print(f"[cyan]Records:[/cyan] {result.total_count}\n")
-
-            if result.data:
-                display_count = min(10, len(result.data))
-                console.print(f"[dim]Showing first {display_count} records:[/dim]\n")
-                console.print_json(json.dumps(result.data[:display_count], default=str))
-
-                if result.total_count > display_count:
-                    console.print(
-                        f"\n[dim]... and {result.total_count - display_count} more[/dim]"
-                    )
+            _print_data_preview(collection, result)
     except Exception as e:
         handle_error(e)
+
+
+def _print_data_preview(collection: str, result: DataListResponse) -> None:
+    """Print a short human-readable preview of a data query result."""
+    console.print(f"[cyan]Collection:[/cyan] {collection}")
+    console.print(f"[cyan]Records:[/cyan] {result.total_count}\n")
+
+    if not result.data:
+        return
+
+    display_count = min(10, len(result.data))
+    console.print(f"[dim]Showing first {display_count} records:[/dim]\n")
+    console.print_json(json.dumps(result.data[:display_count], default=str))
+
+    if result.total_count > display_count:
+        console.print(f"\n[dim]... and {result.total_count - display_count} more[/dim]")
 
 
 @data.command(name="statistics")
@@ -153,6 +164,7 @@ def data_get(
 @click.option("--group-by", "-g", help="Attribute to group by")
 @click.option("--interval", "-i", help="Time interval for grouping")
 @click.option("--limit", "-n", type=int, help="Limit results")
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def data_statistics(
     api_key: str | None,
     base_url: str | None,
@@ -206,6 +218,7 @@ def data_statistics(
 @click.option("--from", "timestamp_from", help="Start of timestamp range (ISO 8601)")
 @click.option("--to", "timestamp_to", help="End of timestamp range (ISO 8601)")
 @click.option("--yes", "-y", is_flag=True, help="Skip confirmation")
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def data_delete(
     api_key: str | None,
     base_url: str | None,
@@ -224,12 +237,14 @@ def data_delete(
     \b
     Examples:
       nioto data delete -p PROJECT -c COLLECTION -k sensor_001
-      nioto data delete -p PROJECT -c COLLECTION --from 2024-01-01T00:00:00Z --to 2024-02-01T00:00:00Z
+      nioto data delete -p PROJECT -c COLLECTION \\
+        --from 2024-01-01T00:00:00Z --to 2024-02-01T00:00:00Z
     """
     try:
         if not key and not timestamp_from and not timestamp_to:
             console.print(
-                "[red]Error:[/red] At least one of --key, --from, or --to must be provided.",
+                "[red]Error:[/red] At least one of --key, --from, or --to "
+                "must be provided.",
                 style="bold",
             )
             sys.exit(1)

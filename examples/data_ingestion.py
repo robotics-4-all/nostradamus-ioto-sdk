@@ -33,6 +33,7 @@ def generate_sensor_reading(sensor_id: str) -> dict:
     }
 
 
+# pylint: disable-next=too-many-statements
 def main():
     """Run data ingestion example."""
     api_key = os.getenv("NOSTRADAMUS_API_KEY")

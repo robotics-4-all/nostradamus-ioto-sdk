@@ -31,6 +31,7 @@ def check_env_vars():
     return True
 
 
+# pylint: disable-next=too-many-locals,too-many-statements
 def main():
     """Run quick SDK test."""
 

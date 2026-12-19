@@ -1,3 +1,5 @@
+"""Minimal .env loader shared by the example scripts."""
+
 import os
 from pathlib import Path
 

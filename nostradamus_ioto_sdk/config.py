@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 
 
 @dataclass
+# pylint: disable-next=too-many-instance-attributes
 class ClientConfig:
     """Configuration for the Nostradamus IoTO client.
 

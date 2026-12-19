@@ -8,18 +8,16 @@ statistics, and cleanup using sync clients.
 
 import os
 import random
-import sys
+import runpy
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from _load_env import load_dotenv
-
 from nostradamus_ioto_sdk import NostradamusClient, StatOperation
 from nostradamus_ioto_sdk.exceptions import APIError
 
-load_dotenv()
+_load_env = Path(__file__).resolve().parent.parent / "_load_env.py"
+runpy.run_path(str(_load_env))["load_dotenv"]()
 
 # --- Configuration ---
 COLLECTION_NAME = "precision_farming_data"
@@ -45,6 +43,7 @@ COLLECTION_SCHEMA = {
 }
 
 
+# pylint: disable-next=too-many-locals
 def generate_data(zones, num_readings=24):
     """Generates synthetic precision farming sensor data."""
     data = []
@@ -85,6 +84,7 @@ def generate_data(zones, num_readings=24):
     return data
 
 
+# pylint: disable-next=too-many-branches,too-many-locals,too-many-statements
 def main():
     """Run the precision farming example."""
     total_start = time.time()

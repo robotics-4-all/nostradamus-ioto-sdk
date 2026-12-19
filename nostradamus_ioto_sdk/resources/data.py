@@ -58,6 +58,7 @@ class DataResource(BaseResource):
             json=data,
         )
 
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def get(
         self,
         project_id: str | UUID,
@@ -96,6 +97,7 @@ class DataResource(BaseResource):
         )
         return self.parse_response(response.json(), DataListResponse)
 
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     async def aget(
         self,
         project_id: str | UUID,
@@ -134,6 +136,7 @@ class DataResource(BaseResource):
         )
         return self.parse_response(response.json(), DataListResponse)
 
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def statistics(
         self,
         project_id: str | UUID,
@@ -172,6 +175,7 @@ class DataResource(BaseResource):
         )
         return response.json()
 
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     async def astatistics(
         self,
         project_id: str | UUID,

@@ -1,5 +1,7 @@
 """Unit tests for server-shape handling (envelopes, nested ids, refetch updates)."""
 
+# pylint: disable=too-few-public-methods
+
 from unittest.mock import Mock
 
 import pytest
@@ -75,7 +77,10 @@ def _mock_request(payloads):
 
 
 class TestParseListEnvelope:
+    """Tests for unwrapping list responses returned in envelopes."""
+
     def test_projects_list_unwraps_envelope(self):
+        """Test projects list unwraps an items envelope."""
         client = _mock_request([{"items": [_project_payload()], "total": 1}])
         result = ProjectsResource(client).list()
         assert isinstance(result, list)
@@ -83,18 +88,21 @@ class TestParseListEnvelope:
         assert str(result[0].project_id) == PROJ_ID
 
     def test_projects_list_accepts_bare_list(self):
+        """Test projects list accepts a bare list."""
         client = _mock_request([[_project_payload()]])
         result = ProjectsResource(client).list()
         assert len(result) == 1
         assert isinstance(result[0], ProjectResponse)
 
     def test_collections_list_unwraps_envelope(self):
+        """Test collections list unwraps an items envelope."""
         client = _mock_request([{"items": [_collection_payload()], "total": 1}])
         result = CollectionsResource(client).list(PROJ_ID)
         assert len(result) == 1
         assert isinstance(result[0], CollectionResponse)
 
     def test_users_list_unwraps_envelope_to_usernames(self):
+        """Test users list returns usernames from an envelope."""
         client = _mock_request(
             [
                 {
@@ -106,6 +114,7 @@ class TestParseListEnvelope:
         assert UsersResource(client).list(ORG_ID) == ["alice"]
 
     def test_project_keys_list_accepts_bare_list(self):
+        """Test project keys list accepts a bare list."""
         client = _mock_request([[_key_payload()]])
         result = ProjectKeysResource(client).list(PROJ_ID)
         assert len(result) == 1
@@ -113,7 +122,10 @@ class TestParseListEnvelope:
 
 
 class TestNestedCreateId:
+    """Tests for extracting nested IDs from create responses."""
+
     def test_projects_create_unwraps_nested_id(self):
+        """Test projects create fetches the project by its nested ID."""
         client = _mock_request(
             [{"message": "created", "id": {"project_id": PROJ_ID}}, _project_payload()]
         )
@@ -125,7 +137,10 @@ class TestNestedCreateId:
 
 
 class TestUpdateRefetch:
+    """Tests that updates return the refetched object."""
+
     def test_projects_update_returns_refetched_object(self):
+        """Test projects update returns the refetched project."""
         client = _mock_request(
             [
                 {"message": "Project successfully updated"},
@@ -138,6 +153,7 @@ class TestUpdateRefetch:
         assert client.request.call_count == 2
 
     def test_collections_update_returns_refetched_object(self):
+        """Test collections update returns the refetched collection."""
         client = _mock_request(
             [
                 {"message": "Collection updated successfully"},
@@ -151,7 +167,10 @@ class TestUpdateRefetch:
 
 
 class TestProjectKeyRoutes:
+    """Tests for project key routes and lookups."""
+
     def test_regenerate_uses_body_route(self):
+        """Test key regeneration uses the PUT body route."""
         client = _mock_request([_key_payload(api_key=NEW_KEY)])
         result = ProjectKeysResource(client).regenerate(PROJ_ID, RAW_KEY)
         assert isinstance(result, ProjectKeyResponse)
@@ -162,6 +181,7 @@ class TestProjectKeyRoutes:
         assert kwargs["json"] == {"key_value": RAW_KEY}
 
     def test_delete_uses_body_route(self):
+        """Test key deletion sends the key in the request body."""
         client = _mock_request([{"message": "deleted"}])
         ProjectKeysResource(client).delete(PROJ_ID, RAW_KEY)
         (method, path), kwargs = client.request.call_args
@@ -170,18 +190,23 @@ class TestProjectKeyRoutes:
         assert kwargs["json"] == {"key_value": RAW_KEY}
 
     def test_get_matches_from_list(self):
+        """Test key get finds the key in the list response."""
         client = _mock_request([[_key_payload()]])
         result = ProjectKeysResource(client).get(PROJ_ID, RAW_KEY)
         assert isinstance(result, ProjectKeyResponse)
 
     def test_get_missing_key_raises_not_found(self):
+        """Test key get raises ResourceNotFoundError for unknown keys."""
         client = _mock_request([[_key_payload()]])
         with pytest.raises(ResourceNotFoundError):
             ProjectKeysResource(client).get(PROJ_ID, NEW_KEY)
 
 
 class TestUserRoutes:
+    """Tests for organization-scoped user routes."""
+
     def test_update_password_uses_org_scoped_route(self):
+        """Test password update uses the organization-scoped route."""
         client = _mock_request([{"message": "ok"}])
         UsersResource(client).update_password(ORG_ID, "alice", "new-pass")
         (method, path), kwargs = client.request.call_args
@@ -190,6 +215,7 @@ class TestUserRoutes:
         assert kwargs["json"] == {"username": "alice", "password": "new-pass"}
 
     def test_delete_uses_org_scoped_route(self):
+        """Test user deletion uses the organization-scoped route."""
         client = _mock_request([{"message": "ok"}])
         UsersResource(client).delete(ORG_ID, "alice")
         (method, path), kwargs = client.request.call_args
