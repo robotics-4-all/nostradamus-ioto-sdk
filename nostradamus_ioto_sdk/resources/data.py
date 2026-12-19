@@ -1,5 +1,6 @@
 """Data resource for the Nostradamus IoTO SDK."""
 
+import json
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
@@ -58,6 +59,7 @@ class DataResource(BaseResource):
             json=data,
         )
 
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def get(
         self,
         project_id: str | UUID,
@@ -69,8 +71,6 @@ class DataResource(BaseResource):
         nested: bool = False,
     ) -> DataListResponse:
         """Query data from collection."""
-        import json
-
         project_id_str = self.validate_uuid(project_id)
         collection_id_str = self.validate_uuid(collection_id)
 
@@ -84,8 +84,8 @@ class DataResource(BaseResource):
             params["order_by"] = order_by
         if limit:
             params["limit"] = limit
-        if nested:
-            params["nested"] = nested
+        # Always sent: the API defaults to nested=true
+        params["nested"] = nested
 
         response = self.client.request(
             "GET",
@@ -96,6 +96,7 @@ class DataResource(BaseResource):
         )
         return self.parse_response(response.json(), DataListResponse)
 
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     async def aget(
         self,
         project_id: str | UUID,
@@ -107,8 +108,6 @@ class DataResource(BaseResource):
         nested: bool = False,
     ) -> DataListResponse:
         """Query data from collection (async)."""
-        import json
-
         project_id_str = self.validate_uuid(project_id)
         collection_id_str = self.validate_uuid(collection_id)
 
@@ -122,8 +121,8 @@ class DataResource(BaseResource):
             params["order_by"] = order_by
         if limit:
             params["limit"] = limit
-        if nested:
-            params["nested"] = nested
+        # Always sent: the API defaults to nested=true
+        params["nested"] = nested
 
         response = await self.client.request(
             "GET",
@@ -134,6 +133,7 @@ class DataResource(BaseResource):
         )
         return self.parse_response(response.json(), DataListResponse)
 
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def statistics(
         self,
         project_id: str | UUID,
@@ -149,7 +149,7 @@ class DataResource(BaseResource):
         collection_id_str = self.validate_uuid(collection_id)
 
         params: dict[str, Any] = {
-            "stat": stat if isinstance(stat, str) else stat.value,
+            "stat": stat.value if isinstance(stat, StatOperation) else stat,
             "attribute": attribute,
         }
         if group_by:
@@ -172,6 +172,7 @@ class DataResource(BaseResource):
         )
         return response.json()
 
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     async def astatistics(
         self,
         project_id: str | UUID,
@@ -187,7 +188,7 @@ class DataResource(BaseResource):
         collection_id_str = self.validate_uuid(collection_id)
 
         params: dict[str, Any] = {
-            "stat": stat if isinstance(stat, str) else stat.value,
+            "stat": stat.value if isinstance(stat, StatOperation) else stat,
             "attribute": attribute,
         }
         if group_by:

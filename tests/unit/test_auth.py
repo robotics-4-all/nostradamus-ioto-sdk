@@ -1,5 +1,6 @@
 """Unit tests for authentication handlers."""
 
+import threading
 from datetime import datetime
 from unittest.mock import Mock, patch
 
@@ -168,8 +169,6 @@ class TestOAuth2Handler:
     @patch("httpx.post")
     def test_oauth2_handler_thread_safety(self, mock_post):
         """Test OAuth2Handler is thread-safe."""
-        import threading
-
         mock_response = Mock()
         mock_response.status_code = 200
         mock_response.json.return_value = {

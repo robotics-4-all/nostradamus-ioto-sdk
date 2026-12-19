@@ -14,20 +14,19 @@ Demonstrates renewable energy microgrid monitoring (solar/wind/battery):
 import math
 import os
 import random
-import sys
+import runpy
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from _load_env import load_dotenv
-
 from nostradamus_ioto_sdk import NostradamusClient
 from nostradamus_ioto_sdk.exceptions import APIError
 
-load_dotenv()
+_load_env = Path(__file__).resolve().parent.parent / "_load_env.py"
+runpy.run_path(str(_load_env))["load_dotenv"]()
 
 
+# pylint: disable-next=too-many-branches,too-many-locals,too-many-statements
 def generate_microgrid_data(num_readings=48):
     """Generate microgrid asset data with realistic energy patterns.
 
@@ -139,6 +138,7 @@ def generate_microgrid_data(num_readings=48):
     return data
 
 
+# pylint: disable-next=too-many-branches,too-many-locals,too-many-statements
 def main():
     """Run the microgrid monitoring example."""
     total_start = time.time()
@@ -238,7 +238,7 @@ def main():
             all_data = read_client.data.get(
                 project_id=project_id,
                 collection_id=collection_id,
-            )
+            ).data
             print(f"   ✅ Retrieved {len(all_data)} records")
         except APIError as e:
             print(f"   ❌ {e}")
@@ -256,7 +256,7 @@ def main():
                 project_id=project_id,
                 collection_id=collection_id,
                 filters=solar_filter,
-            )
+            ).data
             print(f"   ✅ {len(solar_data)} solar array readings")
         except APIError as e:
             print(f"   ❌ {e}")
@@ -274,7 +274,7 @@ def main():
                 project_id=project_id,
                 collection_id=collection_id,
                 filters=batt_filter,
-            )
+            ).data
             print(f"   ✅ Found {len(low_batt)} low SOC readings")
         except APIError as e:
             print(f"   ❌ {e}")
@@ -292,7 +292,7 @@ def main():
                 project_id=project_id,
                 collection_id=collection_id,
                 filters=fault_filter,
-            )
+            ).data
             print(f"   ✅ Found {len(faults)} fault events")
         except APIError as e:
             print(f"   ❌ {e}")
@@ -315,7 +315,7 @@ def main():
                 project_id=project_id,
                 collection_id=collection_id,
                 filters=peak_filter,
-            )
+            ).data
             print(f"   ✅ Found {len(peak)} peak production events")
         except APIError as e:
             print(f"   ❌ {e}")
@@ -328,7 +328,7 @@ def main():
                 attributes=["key", "power_output_kw"],
                 order_by='{"field": "power_output_kw", "order": "desc"}',
                 limit=5,
-            )
+            ).data
             if isinstance(ranked, list) and ranked:
                 top = ranked[0]
                 print(f"   ✅ Peak: {top.get('power_output_kw')}kW ({top.get('key')})")
@@ -350,7 +350,7 @@ def main():
                     project_id=project_id,
                     collection_id=collection_id,
                     attribute=attr,
-                    operation=op,
+                    stat=op,
                 )
                 print(f"   ✅ {label}: {result}")
             except APIError as e:
@@ -371,7 +371,7 @@ def main():
                 timestamp_from=from_time,
                 timestamp_to=to_time,
             )
-            print(f"✅ Deleted: {result.get('message', 'Success')}")
+            print(f"✅ Deleted: {result.message}")
         except APIError as e:
             print(f"❌ Failed: {e}")
 

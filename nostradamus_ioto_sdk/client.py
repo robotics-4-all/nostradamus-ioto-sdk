@@ -20,6 +20,7 @@ from .resources.projects import ProjectsResource
 from .resources.users import UsersResource
 
 
+# pylint: disable-next=too-many-instance-attributes
 class NostradamusClient:
     """Synchronous client for Nostradamus IoTO API.
 
@@ -47,6 +48,7 @@ class NostradamusClient:
         ...     data = client.data.get(project_id, collection_id)
     """
 
+    # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def __init__(
         self,
         api_key: str | None = None,

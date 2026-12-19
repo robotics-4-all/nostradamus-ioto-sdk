@@ -1,9 +1,11 @@
 """Project Keys resource for the Nostradamus IoTO SDK."""
 
 import builtins
+import re
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from ..exceptions import APIError, ResourceNotFoundError
 from ..models.enums import KeyType
 from ..models.project_key import (
     DeleteKeyRequest,
@@ -86,8 +88,6 @@ class ProjectKeysResource(BaseResource):
 
         # If no direct ID field, try to extract from message
         if not key_id and "message" in response_data:
-            import re
-
             message = response_data["message"]
             # Match UUID pattern in message: "...with ID <uuid>"
             uuid_pattern = (
@@ -99,8 +99,6 @@ class ProjectKeysResource(BaseResource):
 
         if not key_id:
             # If still no ID, raise error with response details
-            from ..exceptions import APIError
-
             raise APIError(f"Create response missing key ID. Response: {response_data}")
 
         # Fetch full key details
@@ -148,8 +146,6 @@ class ProjectKeysResource(BaseResource):
 
         # If no direct ID field, try to extract from message
         if not key_id and "message" in response_data:
-            import re
-
             message = response_data["message"]
             # Match UUID pattern in message: "...with ID <uuid>"
             uuid_pattern = (
@@ -161,8 +157,6 @@ class ProjectKeysResource(BaseResource):
 
         if not key_id:
             # If still no ID, raise error with response details
-            from ..exceptions import APIError
-
             raise APIError(f"Create response missing key ID. Response: {response_data}")
 
         # Fetch full key details
@@ -232,8 +226,6 @@ class ProjectKeysResource(BaseResource):
             ...     api_key="your-api-key-here"
             ... )
         """
-        from ..exceptions import ResourceNotFoundError
-
         for entry in self.list(project_id):
             if entry.api_key == api_key:
                 return entry
@@ -245,8 +237,6 @@ class ProjectKeysResource(BaseResource):
         api_key: str,
     ) -> ProjectKeyResponse:
         """Get API key details (async)."""
-        from ..exceptions import ResourceNotFoundError
-
         for entry in await self.alist(project_id):
             if entry.api_key == api_key:
                 return entry

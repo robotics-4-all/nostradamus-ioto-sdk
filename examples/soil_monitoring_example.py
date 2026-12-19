@@ -61,6 +61,7 @@ def generate_soil_data(num_sensors=3, num_readings=24):
     return data
 
 
+# pylint: disable-next=too-many-branches,too-many-locals,too-many-statements
 def main():
     """Run the soil monitoring example."""
 
@@ -182,7 +183,7 @@ def main():
         try:
             all_data = read_client.data.get(
                 project_id=project_id, collection_id=collection_id
-            )
+            ).data
             print(f"   ✅ Retrieved {len(all_data)} total records")
 
         except APIError as e:
@@ -193,7 +194,7 @@ def main():
         try:
             limited_data = read_client.data.get(
                 project_id=project_id, collection_id=collection_id, limit=14
-            )
+            ).data
             print(f"   ✅ Retrieved {len(limited_data)} records")
 
         except APIError as e:
@@ -207,7 +208,7 @@ def main():
                 collection_id=collection_id,
                 attributes=["key", "temperature"],
                 order_by='{"field": "temperature", "order": "desc"}',
-            )
+            ).data
             if isinstance(ordered_data, list) and ordered_data:
                 print(f"   ✅ Retrieved {len(ordered_data)} records")
                 if "temperature" in ordered_data[0]:
@@ -229,7 +230,7 @@ def main():
                 project_id=project_id,
                 collection_id=collection_id,
                 filters=sensor_filter,
-            )
+            ).data
             print(f"   ✅ Retrieved {len(sensor_data)} records for SOIL_001")
 
         except APIError as e:
@@ -249,7 +250,7 @@ def main():
                 project_id=project_id,
                 collection_id=collection_id,
                 filters=moisture_filter,
-            )
+            ).data
             print(f"   ✅ Found {len(high_moisture)} high moisture readings")
 
         except APIError as e:
@@ -274,7 +275,7 @@ def main():
                 project_id=project_id,
                 collection_id=collection_id,
                 filters=complex_filter,
-            )
+            ).data
             print(f"   ✅ Found {len(alert_data)} readings needing attention")
 
         except APIError as e:
@@ -294,7 +295,7 @@ def main():
                 project_id=project_id,
                 collection_id=collection_id,
                 attribute="soil_moisture",
-                operation="avg",
+                stat="avg",
             )
             print(f"   ✅ Average soil moisture: {avg_moisture}")
 
@@ -308,7 +309,7 @@ def main():
                 project_id=project_id,
                 collection_id=collection_id,
                 attribute="temperature",
-                operation="max",
+                stat="max",
             )
             print(f"   ✅ Maximum temperature: {max_temp}")
 
@@ -322,7 +323,7 @@ def main():
                 project_id=project_id,
                 collection_id=collection_id,
                 attribute="battery_level",
-                operation="min",
+                stat="min",
             )
             print(f"   ✅ Minimum battery level: {min_battery}%")
 
@@ -336,7 +337,7 @@ def main():
                 project_id=project_id,
                 collection_id=collection_id,
                 attribute="key",
-                operation="distinct",
+                stat="distinct",
             )
             print(f"   ✅ Distinct sensors: {distinct_keys}")
 
@@ -367,7 +368,7 @@ def main():
                 filters=[
                     {"property_name": "key", "operator": "eq", "value": "SOIL_001"}
                 ],
-            )
+            ).data
             print(f"   Records before deletion: {len(before_data)}")
 
             # Delete first 12 hours of data
@@ -380,7 +381,7 @@ def main():
                     "%Y-%m-%dT%H:%M:%SZ"
                 ),
             )
-            print(f"✅ Data deleted: {result.get('message', 'Success')}")
+            print(f"✅ Data deleted: {result.message}")
 
             # Verify deletion by querying again
             after_data = master_client.data.get(
@@ -389,7 +390,7 @@ def main():
                 filters=[
                     {"property_name": "key", "operator": "eq", "value": "SOIL_001"}
                 ],
-            )
+            ).data
             print(f"   Records after deletion: {len(after_data)}")
             print(
                 f"   Deleted approximately {len(before_data) - len(after_data)} records"

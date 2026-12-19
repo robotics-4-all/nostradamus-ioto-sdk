@@ -1,3 +1,5 @@
+"""Users resource for the Nostradamus IoTO SDK."""
+
 import builtins
 from typing import TYPE_CHECKING
 from uuid import UUID

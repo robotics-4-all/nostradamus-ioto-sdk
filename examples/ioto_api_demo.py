@@ -30,6 +30,7 @@ Usage:
 
 import os
 import random
+import sys
 from datetime import datetime, timedelta
 
 from _load_env import load_dotenv
@@ -53,7 +54,7 @@ if not all([PROJECT_ID, MASTER_KEY, WRITE_KEY, READ_KEY]):
     print('  export NOSTRADAMUS_MASTER_KEY="your-master-key"')
     print('  export NOSTRADAMUS_WRITE_KEY="your-write-key"')
     print('  export NOSTRADAMUS_READ_KEY="your-read-key"')
-    exit(1)
+    sys.exit(1)
 
 print("🌱 Nostradamus IoTO SDK - Soil Data Example")
 print("=" * 60)
@@ -102,10 +103,10 @@ with NostradamusClient(api_key=MASTER_KEY) as master_client:
                     break
             if not collection_id:
                 print("❌ Could not find existing 'sensors' collection")
-                exit(1)
+                sys.exit(1)
         else:
             print(f"Failed to create collection: {e}")
-            exit(1)
+            sys.exit(1)
 
 
 # ═════════════════════════════════════════════════════════════
@@ -261,7 +262,7 @@ with NostradamusClient(api_key=READ_KEY) as read_client:
             project_id=PROJECT_ID,
             collection_id=collection_id,
             attribute="soil_moisture",
-            operation="avg",
+            stat="avg",
         )
         print(f"✅ avg for soil_moisture: {avg_moisture}")
     except APIError as e:
@@ -274,7 +275,7 @@ with NostradamusClient(api_key=READ_KEY) as read_client:
             project_id=PROJECT_ID,
             collection_id=collection_id,
             attribute="temperature",
-            operation="max",
+            stat="max",
         )
         print(f"✅ max for temperature: {max_temp}")
     except APIError as e:
@@ -287,7 +288,7 @@ with NostradamusClient(api_key=READ_KEY) as read_client:
             project_id=PROJECT_ID,
             collection_id=collection_id,
             attribute="battery_level",
-            operation="min",
+            stat="min",
         )
         print(f"✅ min for battery_level: {min_battery}")
     except APIError as e:
@@ -300,7 +301,7 @@ with NostradamusClient(api_key=READ_KEY) as read_client:
             project_id=PROJECT_ID,
             collection_id=collection_id,
             attribute="key",
-            operation="distinct",
+            stat="distinct",
         )
         print(f"✅ distinct for key: {distinct_keys}")
     except APIError as e:
@@ -345,7 +346,7 @@ with NostradamusClient(api_key=MASTER_KEY) as master_client:
             timestamp_from=from_time,
             timestamp_to=to_time,
         )
-        print(f"✅ Data deleted successfully: {result.get('message', 'OK')}")
+        print(f"✅ Data deleted successfully: {result.message}")
     except APIError as e:
         print(f"Failed to delete data: {e}")
 

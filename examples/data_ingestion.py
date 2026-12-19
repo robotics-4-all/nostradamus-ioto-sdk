@@ -33,6 +33,7 @@ def generate_sensor_reading(sensor_id: str) -> dict:
     }
 
 
+# pylint: disable-next=too-many-statements
 def main():
     """Run data ingestion example."""
     api_key = os.getenv("NOSTRADAMUS_API_KEY")
@@ -143,7 +144,7 @@ def main():
             stats = client.data.statistics(
                 project.project_id,
                 collection.collection_id,
-                operation="avg",
+                stat="avg",
                 attribute="temperature",
             )
             print(f"  Average temperature: {stats}")
