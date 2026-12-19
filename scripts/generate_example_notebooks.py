@@ -43,18 +43,11 @@ ENV_TABLE = """\
 | `NOSTRADAMUS_READ_KEY` | Read key (query data and statistics) |
 | `NOSTRADAMUS_BASE_URL` | Optional API base URL override |"""
 
-INSTALL = """\
-from pathlib import Path
-
-# Local checkout: editable install from the SDK root (found from the notebook file,
-# not the kernel's working directory). Remote kernel such as Colab: install from GitHub.
-_start = Path(globals().get("__vsc_ipynb_file__", Path.cwd())).resolve()
-SDK_ROOT = next((p for p in [_start, *_start.parents] if (p / "pyproject.toml").is_file()), None)
-print(f"SDK_ROOT={SDK_ROOT}")
-if SDK_ROOT:
-    %pip install -q -e "{SDK_ROOT}" python-dotenv
-else:
-    %pip install -q "nostradamus-ioto-sdk @ git+https://github.com/robotics-4-all/nostradamus-ioto-sdk.git@4f8e7fc7c28c859eefed9f7382d1b148a5c6eeb8" python-dotenv"""
+INSTALL = (
+    "%pip install -q "
+    '"nostradamus-ioto-sdk @ git+https://github.com/robotics-4-all/nostradamus-ioto-sdk.git'
+    '@4f8e7fc7c28c859eefed9f7382d1b148a5c6eeb8" python-dotenv'
+)
 
 
 def _source(text: str) -> list[str]:
@@ -198,10 +191,10 @@ def _config(spec: dict[str, Any]) -> str:
         extra for extra in spec.get("extra_imports", []) if extra.startswith("import ")
     ]
     imports = sorted(straight_imports)
-    imports.insert(imports.index("import os") + 1, "from getpass import getpass")
     imports += [
         "from collections import Counter",
         "from datetime import datetime, timedelta, timezone",
+        "from getpass import getpass",
         "",
         "from dotenv import load_dotenv",
         "",
@@ -218,7 +211,7 @@ def _config(spec: dict[str, Any]) -> str:
     return f"""\
 {chr(10).join(imports)}
 
-load_dotenv(next((d / ".env" for d in [_start, *_start.parents] if (d / ".env").is_file()), None))
+load_dotenv()
 
 BASE_URL = os.getenv("NOSTRADAMUS_BASE_URL", "https://nostradamus-ioto.issel.ee.auth.gr")
 # Prompt for credentials when no .env reached the kernel (e.g. remote Colab runtime)
